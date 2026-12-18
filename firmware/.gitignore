@@ -1,0 +1,5 @@
+.pio/
+.cache/
+include/config.h
+
+PLAN.md
