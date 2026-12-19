@@ -2,6 +2,7 @@
 #include "match.h"
 #include "blocklist.h"
 #include "lists.h"
+#include "settings.h"
 #include <cstring>
 
 static const char *BLOCKED[] = {
@@ -13,6 +14,8 @@ static const int BLOCKED_COUNT = 2;
 
 bool match_blocked(const char *name)
 {
+    if (settings_paused()) return false;
+
     const char *part = name;
 
     while (part != 0 && part[0] != '\0') {

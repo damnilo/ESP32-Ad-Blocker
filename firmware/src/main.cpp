@@ -1,6 +1,8 @@
 
+#include "api.h"
 #include "blocklist.h"
 #include "lists.h"
+#include "settings.h"
 #include "wifi_setup.h"
 #include "dns_packet.h"
 #include "dns_server.h"
@@ -37,14 +39,18 @@ void setup() {
     dns_self_test();
     blocklist_open();
     lists_open();
+    settings_open();
     Serial0.printf("doubleclick in list: %d\n", blocklist_contains(fnv1a64("doubleclick.net")));
 
     if (!wifi_connect()) return;
     wifi_sync_time();
+    blocklist_update();
     dns_server_begin();
+    api_begin();
     Serial0.println(WiFi.localIP());
 }
 
 void loop() {
     dns_server_poll();
+    api_poll();
 }

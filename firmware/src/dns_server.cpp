@@ -4,6 +4,8 @@
 #include "dns_server.h"
 #include "match.h"
 #include "config.h"
+#include "settings.h"
+#include "stats.h"
 #include <WiFi.h>
 #include <WiFiUdp.h>
 #include <cstdint>
@@ -19,9 +21,9 @@ static WiFiUDP upstream_udp;
 bool dns_server_begin()
 {
     if (!listen_upd.begin(DNS_PORT)) {
-	Serial0.println("DNS listen fail");
+        Serial0.println("DNS listen fail");
 
-	return false;
+        return false;
     }
 
     upstream_udp.begin(5300);
@@ -41,23 +43,23 @@ static void dns_reply(IPAddress to, uint16_t port, const uint8_t *data, size_t l
 
 static bool dns_forward(const uint8_t *query, size_t query_len, uint8_t *reply, size_t reply_cap, size_t *reply_len)
 {
-    upstream_udp.beginPacket(UPSTREAM_DNS, DNS_PORT);
+    upstream_udp.beginPacket(settings_upstream(), DNS_PORT);
     upstream_udp.write(query, query_len);
 
     if (!upstream_udp.endPacket()) return false;
 
     uint32_t start = millis();
     while (millis() - start < UPSTREAM_TIMEOUT_MS) {
-	int n = upstream_udp.parsePacket();
-	if (n <= 0) {
-	    delay(1);
-	    continue;
-	}
+        int n = upstream_udp.parsePacket();
+        if (n <= 0) {
+            delay(1);
+            continue;
+        }
 
-	if ((size_t) n > reply_cap) n = reply_cap;
-	*reply_len = upstream_udp.read(reply, n);
+        if ((size_t) n > reply_cap) n = reply_cap;
+        *reply_len = upstream_udp.read(reply, n);
 
-	return *reply_len > 0;
+        return *reply_len > 0;
     }
 
     return false;
@@ -79,21 +81,24 @@ void dns_server_poll()
 
     DnsQuery parsed;
     if (!dns_parse_query(query, n, &parsed)) return;
+    stats_query();
 
     uint8_t reply[512];
     size_t reply_len = 0;
 
     if (match_blocked(parsed.name) && parsed.qtype == DNS_A) {
-	reply_len = dns_build_a(query, n, reply, sizeof(reply));
-	Serial0.printf("block A %s\n", parsed.name);
+        reply_len = dns_build_a(query, n, reply, sizeof(reply));
+        Serial0.printf("block A %s\n", parsed.name);
+        stats_blocked(parsed.name);
     } else if (match_blocked(parsed.name) && parsed.qtype == DNS_AAAA) {
-	reply_len = dns_build_aaaa_empty(query, n, reply, sizeof(reply));
-	Serial0.printf("block AAAA %s\n", parsed.name);
+        reply_len = dns_build_aaaa_empty(query, n, reply, sizeof(reply));
+        Serial0.printf("block AAAA %s\n", parsed.name);
+        stats_blocked(parsed.name);
     } else if (dns_forward(query, n, reply, sizeof(reply), &reply_len)) {
-	Serial0.printf("forward %s\n", parsed.name);
+        Serial0.printf("forward %s\n", parsed.name);
     } else {
-	reply_len = dns_build_servfail(query, n, reply, sizeof(reply));
-	Serial0.printf("servfail %s\n", parsed.name);
+        reply_len = dns_build_servfail(query, n, reply, sizeof(reply));
+        Serial0.printf("servfail %s\n", parsed.name);
     }
 
     dns_reply(client, client_port, reply, reply_len);
