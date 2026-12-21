@@ -6,6 +6,7 @@
 #include "config.h"
 #include "settings.h"
 #include "stats.h"
+#include "ui.h"
 #include <WiFi.h>
 #include <WiFiUdp.h>
 #include <cstdint>
@@ -90,15 +91,18 @@ void dns_server_poll()
         reply_len = dns_build_a(query, n, reply, sizeof(reply));
         Serial0.printf("block A %s\n", parsed.name);
         stats_blocked(parsed.name);
+        ui_notify_blocked();
     } else if (match_blocked(parsed.name) && parsed.qtype == DNS_AAAA) {
         reply_len = dns_build_aaaa_empty(query, n, reply, sizeof(reply));
         Serial0.printf("block AAAA %s\n", parsed.name);
         stats_blocked(parsed.name);
+        ui_notify_blocked();
     } else if (dns_forward(query, n, reply, sizeof(reply), &reply_len)) {
         Serial0.printf("forward %s\n", parsed.name);
     } else {
         reply_len = dns_build_servfail(query, n, reply, sizeof(reply));
         Serial0.printf("servfail %s\n", parsed.name);
+        ui_notify_alarm();
     }
 
     dns_reply(client, client_port, reply, reply_len);

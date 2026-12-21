@@ -132,7 +132,11 @@ static void api_status()
     doc["queries"] = queries;
     doc["blocked"] = blocked;
     doc["percent"] = percent;
-    doc["last_blocked"] = stats_last_blocked();
+
+    char last[256];
+    stats_last_blocked_copy(last, sizeof(last));
+    doc["last_blocked"] = last;
+
     doc["paused"] = settings_paused();
     doc["uptime_s"] = millis() / 1000;
     doc["temp_c"] = temperatureRead();

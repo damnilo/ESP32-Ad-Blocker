@@ -7,7 +7,7 @@
 #include <ArduinoJson.h>
 #include <cstring>
 
-static bool paused = false;
+static volatile bool paused = false;
 static IPAddress upstream = UPSTREAM_DNS;
 static char list_url[160] = "https://raw.githubusercontent.com/damnilo/ESP32-Ad-Blocker/main/firmware/data/blocklist.bin";
 
